@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import GarageBay from '@/components/GarageBay';
+import GarageBays from '@/components/GarageBays';
 import { projects } from '@/content/projects';
 
 export const metadata: Metadata = {
@@ -20,11 +20,7 @@ export default function GaragePage() {
           </p>
         </div>
       </div>
-      <div className="bays">
-        <div className="grid">
-          {projects.map((p, i) => <GarageBay key={p.slug} project={p} bayNumber={i + 1} />)}
-        </div>
-      </div>
+      <GarageBays projects={projects} />
     </>
   );
 }

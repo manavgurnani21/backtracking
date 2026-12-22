@@ -2,14 +2,74 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { stops, education } from '@/content/experiences';
 
-const PIN_Y = [260, 480, 760, 1010, 1260];
-const CARD_TOP = ['15%', '30%', '48.5%', '65.5%', '82.5%'];
-const MILE_MARKERS: Array<[number, string]> = [[200, '2026'], [700, '2025'], [1380, '2024']];
+// Sectors: stops that began after graduation sit above the UC Davis gantry, under their own sign.
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+/** "Sep 2026 – Present" → months since year 0. "Sep – Dec 2025" takes its start year from the end date. */
+function startKey(dates: string) {
+  const m = dates.match(/^([A-Za-z]{3})[a-z]*\s*(\d{4})?/);
+  const year = Number(m?.[2] ?? dates.match(/\d{4}/)?.[0]);
+  return year * 12 + Math.max(0, MONTHS.indexOf((m?.[1] ?? 'jan').toLowerCase()));
+}
+const gradMatch = [...education.dates.matchAll(/([A-Za-z]{3})[a-z]* (\d{4})/g)].at(-1);
+const GRAD_KEY = gradMatch ? Number(gradMatch[2]) * 12 + MONTHS.indexOf(gradMatch[1].toLowerCase()) : Infinity;
+const firstInSchool = stops.findIndex((s) => startKey(s.dates) < GRAD_KEY);
+const POST_GRAD = firstInSchool === -1 ? stops.length : firstInSchool; // stops[0..POST_GRAD) are post-grad
+const SPLIT = POST_GRAD > 0 && POST_GRAD < stops.length; // both sectors present → a mid-road UC Davis gantry
+
+// Road geometry is derived from the stops so adding one is a data-only change.
+// (5 in-school stops → a 1480-unit road, the original hand-tuned height.)
+const FIRST_PIN_Y = 260; // clears the top gantry
+const PIN_GAP = 250;
+const SECTOR_GAP = 100; // extra road before the mid-road gantry so it clears the card above it
+const ROAD_TAIL = 220; // room below the last pin for the MILE 0 sign
+const GANTRY_H = 72;
+const PIN_Y = stops.map((_, i) => FIRST_PIN_Y + i * PIN_GAP + (SPLIT && i >= POST_GRAD ? SECTOR_GAP : 0));
+const ROAD_H = PIN_Y[PIN_Y.length - 1] + ROAD_TAIL;
+const CARD_TOP = PIN_Y.map((y) => `${((y - 40) / ROAD_H) * 100}%`);
+// UC Davis gantry: at the top of the road, or half a stop above the first in-school stop.
+const UCD_GANTRY_Y = SPLIT ? PIN_Y[POST_GRAD] - PIN_GAP / 2 - GANTRY_H / 2 : 26;
+const TOP_SIGN = POST_GRAD > 0
+  ? `${stops[0].location.split(',')[0].toUpperCase()} SECTOR · ${Math.floor(startKey(stops[POST_GRAD - 1].dates) / 12)} – ${
+      /present/i.test(stops[0].dates) ? 'NOW' : stops[0].dates.match(/\d{4}(?!.*\d{4})/)?.[0]}`
+  : null;
+// One year sign (right shoulder) per distinct end year, at the first stop that ends in it.
+// It must dodge the right-side cards: for a left stop (even i) the right column is clear just
+// below the pin; for a right stop (odd i) the sign sits above its card, which starts 40 units up.
+const MILE_MARKERS: Array<[number, string]> = [];
+stops.forEach((s, i) => {
+  const year = s.dates.match(/\d{4}(?!.*\d{4})/)?.[0];
+  if (year && !MILE_MARKERS.some(([, y]) => y === year)) {
+    MILE_MARKERS.push([i % 2 === 0 ? PIN_Y[i] + 30 : PIN_Y[i] - 80, year]);
+  }
+});
+const STOP_COUNT = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][stops.length]
+  ?? String(stops.length);
 const MARKER_R = 22;
 const MARKER_CX = { left: 418, right: 582 };
+// Cards are 30% wide, flush to the journey's edges (see .stop-card); connectors stop just short of them.
+const CARD_EDGE = { left: 308, right: 692 };
+
+function Gantry({ y, label, info }: { y: number; label: string; info?: boolean }) {
+  return (
+    <>
+      <rect x="320" y={y} width="9" height={GANTRY_H} rx="3" fill="var(--roadedge)" />
+      <rect x="671" y={y} width="9" height={GANTRY_H} rx="3" fill="var(--roadedge)" />
+      <rect x="308" y={y + 6} width="384" height="40" rx="9" fill="var(--card)" stroke="url(#gline)" strokeWidth="1.5" />
+      <text x={info ? 492 : 500} y={y + 31} textAnchor="middle" fill="var(--ink)" fontFamily="var(--mono)" fontSize="14" letterSpacing="2.5">
+        {label}
+      </text>
+      {info && (
+        <>
+          <circle cx="668" cy={y + 26} r="9" fill="none" stroke="var(--mut)" strokeWidth="1.3" />
+          <text x="668" y={y + 30} textAnchor="middle" fill="var(--mut)" fontFamily="var(--mono)" fontSize="11">i</text>
+        </>
+      )}
+    </>
+  );
+}
 
 function tileStyle(hue: string) {
   return {
@@ -64,15 +124,15 @@ export default function Journey() {
       <div id="journey" style={{ scrollMarginTop: 80 }} />
       <h2 className="sect">The journey</h2>
       <p className="sect-sub">
-        Five stops, most recent first — the road starts at now and runs back to where it began. The whole road runs
-        through UC Davis; tap the gantry for education. Every stop also lives at its own URL.
+        {STOP_COUNT} stops, most recent first — the road starts at now and runs back to where it began. Most of the road runs
+        through the UC Davis sector; tap its gantry for education. Every stop also lives at its own URL.
       </p>
 
       <div className="journey" ref={journeyRef}>
-        <svg className="road" viewBox="0 0 1000 1480" role="img"
-          aria-label="A wide straight highway through the UC Davis sector with five chronological career stops">
+        <svg className="road" viewBox={`0 0 1000 ${ROAD_H}`} role="img"
+          aria-label={`A wide straight highway with ${STOP_COUNT.toLowerCase()} chronological career stops, most of them in the UC Davis sector`}>
           <defs>
-            <linearGradient id="gline" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1480">
+            <linearGradient id="gline" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={ROAD_H}>
               <stop offset="0" stopColor="#FF6A3D" /><stop offset="0.5" stopColor="#D14BC8" /><stop offset="1" stopColor="#635BFF" />
             </linearGradient>
             <filter id="glow" x="-80%" y="-5%" width="260%" height="110%"><feGaussianBlur stdDeviation="7" /></filter>
@@ -82,29 +142,24 @@ export default function Journey() {
             </filter>
           </defs>
 
-          <rect x="330" y="0" width="340" height="1480" fill="var(--road)" />
-          <rect x="330" y="0" width="340" height="1480" filter="url(#grain)" opacity="0.5" />
-          <rect x="342" y="0" width="5" height="1480" fill="var(--dash)" opacity="0.9" />
-          <rect x="653" y="0" width="5" height="1480" fill="var(--dash)" opacity="0.9" />
-          <line className="lanedash" x1="418" y1="0" x2="418" y2="1480" stroke="var(--dash)" strokeWidth="5" strokeDasharray="30 34" opacity="0.7" />
-          <line className="lanedash" x1="582" y1="0" x2="582" y2="1480" stroke="var(--dash)" strokeWidth="5" strokeDasharray="30 34" opacity="0.7" />
-          <line x1="500" y1="6" x2="500" y2="1474" stroke="url(#gline)" strokeWidth="20" strokeLinecap="round"
+          <rect x="330" y="0" width="340" height={ROAD_H} fill="var(--road)" />
+          <rect x="330" y="0" width="340" height={ROAD_H} filter="url(#grain)" opacity="0.5" />
+          <rect x="342" y="0" width="5" height={ROAD_H} fill="var(--dash)" opacity="0.9" />
+          <rect x="653" y="0" width="5" height={ROAD_H} fill="var(--dash)" opacity="0.9" />
+          <line className="lanedash" x1="418" y1="0" x2="418" y2={ROAD_H} stroke="var(--dash)" strokeWidth="5" strokeDasharray="30 34" opacity="0.7" />
+          <line className="lanedash" x1="582" y1="0" x2="582" y2={ROAD_H} stroke="var(--dash)" strokeWidth="5" strokeDasharray="30 34" opacity="0.7" />
+          <line x1="500" y1="6" x2="500" y2={ROAD_H - 6} stroke="url(#gline)" strokeWidth="20" strokeLinecap="round"
             pathLength={1} strokeDasharray="1" strokeDashoffset={1 - progress} filter="url(#glow)" opacity="0.45" />
-          <line x1="500" y1="6" x2="500" y2="1474" stroke="url(#gline)" strokeWidth="10" strokeLinecap="round"
+          <line x1="500" y1="6" x2="500" y2={ROAD_H - 6} stroke="url(#gline)" strokeWidth="10" strokeLinecap="round"
             pathLength={1} strokeDasharray="1" strokeDashoffset={1 - progress} opacity="0.85" />
+
+          {TOP_SIGN && <g aria-hidden="true"><Gantry y={26} label={TOP_SIGN} /></g>}
 
           <g onClick={() => setModalOpen(true)} style={{ cursor: 'pointer' }} role="button" tabIndex={0}
             onKeyDown={(e) => { if (e.key === 'Enter') setModalOpen(true); }}
             aria-label="UC Davis sector — view education">
             <title>View education</title>
-            <rect x="320" y="26" width="9" height="72" rx="3" fill="var(--roadedge)" />
-            <rect x="671" y="26" width="9" height="72" rx="3" fill="var(--roadedge)" />
-            <rect x="308" y="32" width="384" height="40" rx="9" fill="var(--card)" stroke="url(#gline)" strokeWidth="1.5" />
-            <text x="492" y="57" textAnchor="middle" fill="var(--ink)" fontFamily="var(--mono)" fontSize="14" letterSpacing="2.5">
-              UC DAVIS SECTOR · 2023 – 2026
-            </text>
-            <circle cx="668" cy="52" r="9" fill="none" stroke="var(--mut)" strokeWidth="1.3" />
-            <text x="668" y="56" textAnchor="middle" fill="var(--mut)" fontFamily="var(--mono)" fontSize="11">i</text>
+            <Gantry y={UCD_GANTRY_Y} label="UC DAVIS SECTOR · 2023 – 2026" info />
           </g>
 
           <g fontFamily="var(--mono)" fontSize="13" letterSpacing="2" fill="var(--mut)">
@@ -151,32 +206,36 @@ export default function Journey() {
             {stops.map((s, i) => {
               const left = i % 2 === 0;
               return left
-                ? <line key={s.slug} x1={MARKER_CX.left - MARKER_R} y1={PIN_Y[i]} x2="298" y2={PIN_Y[i]} />
-                : <line key={s.slug} x1={MARKER_CX.right + MARKER_R} y1={PIN_Y[i]} x2="704" y2={PIN_Y[i]} />;
+                ? <line key={s.slug} x1={MARKER_CX.left - MARKER_R} y1={PIN_Y[i]} x2={CARD_EDGE.left} y2={PIN_Y[i]} />
+                : <line key={s.slug} x1={MARKER_CX.right + MARKER_R} y1={PIN_Y[i]} x2={CARD_EDGE.right} y2={PIN_Y[i]} />;
             })}
           </g>
 
           <g fontFamily="var(--mono)" fontSize="12" letterSpacing="1.5">
-            <rect x="415" y="1432" width="170" height="30" rx="6" fill="none" stroke="var(--mut)" strokeWidth="1.5" strokeDasharray="5 4" />
-            <text x="500" y="1452" textAnchor="middle" fill="var(--mut)">MILE 0 · THE START</text>
+            <rect x="415" y={ROAD_H - 48} width="170" height="30" rx="6" fill="none" stroke="var(--mut)" strokeWidth="1.5" strokeDasharray="5 4" />
+            <text x="500" y={ROAD_H - 28} textAnchor="middle" fill="var(--mut)">MILE 0 · THE START</text>
           </g>
         </svg>
-
-        <div className="edu reveal">
-          <h4>{education.school}</h4>
-          <p>{education.degree} · Aug 2026. Every stop below happened while enrolled.</p>
-          <button className="openlnk" onClick={() => setModalOpen(true)}>About my education →</button>
-        </div>
 
         {stops.map((s, i) => {
           const left = i % 2 === 0;
           return (
-            <div key={s.slug} className="stop-card reveal" style={{ left: left ? '2%' : '71%', top: CARD_TOP[i] }}>
-              <div className="meta">{s.dates} · {s.location}</div>
-              <h3>{s.org}</h3>
-              <p>{s.cardBlurb}</p>
-              <Link className="openlnk" href={`/journey/${s.slug}`}>Pull over →</Link>
-            </div>
+            <Fragment key={s.slug}>
+              {/* Mobile-only stand-in for the gantry (the road SVG is hidden there), in the same spot on the road. */}
+              {i === POST_GRAD && (
+                <div className="edu reveal">
+                  <h4>{education.school}</h4>
+                  <p>{education.degree} · Aug 2026. Every stop below happened while enrolled.</p>
+                  <button className="openlnk" onClick={() => setModalOpen(true)}>About my education →</button>
+                </div>
+              )}
+              <div className="stop-card reveal" style={{ left: left ? 0 : '70%', top: CARD_TOP[i] }}>
+                <div className="meta">{s.dates} · {s.location}</div>
+                <h3>{s.org}</h3>
+                <p>{s.cardBlurb}</p>
+                <Link className="openlnk" href={`/journey/${s.slug}`}>Pull over →</Link>
+              </div>
+            </Fragment>
           );
         })}
       </div>

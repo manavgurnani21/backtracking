@@ -22,7 +22,8 @@ export default function AboutPage() {
             team — fifteen of us teaching a Cadillac LYRIQ to see the road — and it never really switched off.
           </p>
           <p>
-            Along the way I&apos;ve built cloud infrastructure at AWS, a live sports platform at Reddit, internal tools at
+            Today I&apos;m an SDE on AWS Agentic AI, building AWS Context — context intelligence for AI agents. Along the
+            way I&apos;ve built cloud infrastructure at AWS Amplify, a live sports platform at Reddit, internal tools at
             Solidigm, and a search engine at VectorEdge. The through-line is the same everywhere: I like systems you can
             trust at speed — pipelines, infra, and models that hold up when the data is moving fast.
           </p>
@@ -41,12 +42,6 @@ export default function AboutPage() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/assets/about/DSC_4344.jpg" alt="EcoCAR team at UC Davis" />
             <span>EcoCAR team</span>
-          </div>
-          <div className="facts">
-            <b>Quick facts</b><br />
-            UC Davis · CS &amp; Statistics (ML) · Aug 2026<br />
-            San Jose, CA · EcoCAR software lead<br />
-            Happiest at: apex of a good on-ramp
           </div>
         </div>
       </div>

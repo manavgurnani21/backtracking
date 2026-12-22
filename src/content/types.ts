@@ -44,7 +44,6 @@ export interface Project {
   shutterBlurb?: string; // closed bays only
   blurb: string;
   chips: string[];
-  itag: string;
   status: ProjectStatus;
   tile: 'datascout' | 'text' | 'pending';
   tileText?: string;

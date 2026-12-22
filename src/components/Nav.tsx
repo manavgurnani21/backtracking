@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import ThemeToggle from './ThemeToggle';
 
 const tabs = [
@@ -14,10 +15,24 @@ const tabs = [
 
 export default function Nav() {
   const pathname = usePathname();
+  // Scroll-spy for the homepage: Journey takes over from Home once the #journey anchor
+  // reaches the upper part of the viewport.
+  const [inJourney, setInJourney] = useState(false);
+
+  useEffect(() => {
+    if (pathname !== '/') return;
+    const anchor = document.getElementById('journey');
+    if (!anchor) return;
+    const update = () => setInJourney(anchor.getBoundingClientRect().top < innerHeight * 0.4);
+    addEventListener('scroll', update, { passive: true });
+    addEventListener('resize', update);
+    update();
+    return () => { removeEventListener('scroll', update); removeEventListener('resize', update); };
+  }, [pathname]);
 
   function isCurrent(href: string) {
-    if (href === '/') return pathname === '/';
-    if (href.startsWith('/#')) return false;
+    if (href === '/') return pathname === '/' && !inJourney;
+    if (href === '/#journey') return pathname.startsWith('/journey') || (pathname === '/' && inJourney);
     return pathname.startsWith(href);
   }
 

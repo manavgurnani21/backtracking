@@ -3,6 +3,32 @@ import type { Stop } from './types';
 // Ordered most recent first (by end date); the journey road renders top→bottom from now back to the start.
 export const stops: Stop[] = [
   {
+    slug: 'aws-agentic-ai',
+    org: 'Amazon Web Services',
+    orgSuffix: '(AWS Agentic AI)',
+    role: 'Software Development Engineer I',
+    dates: 'Sep 2026 – Present',
+    location: 'Seattle, WA',
+    blurb: 'Giving AI agents governed, permission-aware context — AWS Context, launched at re:Invent 2026.',
+    cardBlurb: 'Built the 3P experience for AWS Context, a context intelligence service for AI agents — launched at re:Invent 2026.',
+    highlights: [
+      'Built the 3P experience for AWS Context — ingestion, live access checks, and curated retrieval for AI agents. Launched at re:Invent 2026.',
+      'Real-time access validator engine querying sources like Databricks and Snowflake for governed access to Context graphs — 1M+ RPS.',
+      'Live access-level checks in the retrieval service, federating agent-generated search responses on fine-grained permissions for 15,000+ customers.',
+      'CloudFormation support for Context entities — managed CFN stacks reduce resource drift and cut deployment time by 40%.',
+      'Glue connection binding experience that lowers onboarding overhead for additional 3P data sources.',
+    ],
+    chips: [], // TODO: tech tags
+    pendingChips: [],
+    initials: 'AW',
+    hue: '#FF9900',
+    logoTitle: 'AWS logo — standard source',
+    logo: '/assets/logos/aws.png',
+    logoDark: '/assets/logos/aws-color.png',
+    cluster: 'industry',
+    interactive: 'none',
+  },
+  {
     slug: 'ecocar',
     org: 'EcoCAR at UC Davis',
     role: 'Undergraduate Software Lead, CAV',
@@ -48,7 +74,8 @@ export const stops: Stop[] = [
   {
     slug: 'aws',
     org: 'Amazon Web Services',
-    role: 'SDE Intern, AWS Amplify',
+    orgSuffix: '(AWS Amplify)',
+    role: 'SDE Intern',
     dates: 'Jun – Sep 2025',
     location: 'Seattle, WA',
     blurb: 'The L3 CDK construct for Amazon Location Service in AWS Amplify Gen 2 — real, merged, open source.',
@@ -137,5 +164,5 @@ export const education = {
   degree: 'B.S. Computer Science & Statistics — ML concentration',
   dates: 'Aug 2022 – Aug 2026 (expected)',
   location: 'Davis, CA',
-  note: 'Every stop on the road happened while enrolled — EcoCAR, three internships, and two research labs all run through this sector.',
+  note: 'Every stop on the road before my full-time role at AWS happened while enrolled — EcoCAR, four internships, and two research labs all run through this sector.',
 };
