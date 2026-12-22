@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Journey from '@/components/Journey';
 import Portrait from '@/components/Portrait';
+import { stops } from '@/content/experiences';
 
 export default function Home() {
   return (
@@ -16,7 +17,7 @@ export default function Home() {
                 is the road trip through all of it — scroll to travel the journey, or jump straight to any stop.
               </p>
               <div className="statrow">
-                <span className="stat"><b>5</b>&nbsp; career stops</span>
+                <span className="stat"><b>{stops.length}</b>&nbsp; career stops</span>
                 <span className="stat"><b>6</b>&nbsp; garage bays</span>
                 <span className="stat"><b>1</b>&nbsp; autonomous LYRIQ</span>
               </div>

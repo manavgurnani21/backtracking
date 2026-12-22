@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const stop = getStop((await params).slug);
   if (!stop) return {};
   return {
-    title: `${stop.org} — Manav Gurnani`,
+    title: `${stop.org}${stop.orgSuffix ? ` ${stop.orgSuffix}` : ''} — Manav Gurnani`,
     description: `${stop.role} · ${stop.dates}. ${stop.blurb}`,
   };
 }

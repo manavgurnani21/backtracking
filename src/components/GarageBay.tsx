@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import type { Project } from '@/content/types';
 
 function Tile({ p }: { p: Project }) {
@@ -24,8 +23,12 @@ function Tile({ p }: { p: Project }) {
   return <div className="ptile mono" style={{ fontSize: 12, color: 'var(--mut)' }}>{p.tileText}</div>;
 }
 
-export default function GarageBay({ project, bayNumber }: { project: Project; bayNumber: number }) {
-  const [up, setUp] = useState(false);
+export default function GarageBay({ project, bayNumber, up, onRaise }: {
+  project: Project;
+  bayNumber: number;
+  up: boolean;
+  onRaise: (up: boolean) => void;
+}) {
   const closed = project.status === 'in-progress';
   const bay = `Bay ${String(bayNumber).padStart(2, '0')}`;
 
@@ -37,8 +40,8 @@ export default function GarageBay({ project, bayNumber }: { project: Project; ba
         className="shutter"
         onClick={(e) => {
           if (closed) return;
-          if (!up) setUp(true);
-          else if ((e.target as HTMLElement).closest('.slabel')) setUp(false);
+          if (!up) onRaise(true);
+          else if ((e.target as HTMLElement).closest('.slabel')) onRaise(false);
         }}
       >
         {closed ? (
@@ -70,7 +73,6 @@ export default function GarageBay({ project, bayNumber }: { project: Project; ba
         <h3>{project.title}</h3>
         <p>{project.blurb}</p>
         <div className="chips">{project.chips.map((c) => <span key={c} className="chip">{c}</span>)}</div>
-        <span className="itag">{project.itag}</span>
       </div>
       <div className="floorline" />
     </div>
